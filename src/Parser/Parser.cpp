@@ -118,7 +118,33 @@ OptionalStatement Parser::statement_()
         exit(1);
     }
 
+    if (auto expr_stmt = expression_stmt_(); expr_stmt.has_value()) {
+        auto& ret = expr_stmt.value();
+        if (ret.has_value()) {
+            return std::move(ret.value());
+        }
+
+        std::cout << ret.error() << std::endl;
+        exit(1);
+    }
+
     return std::nullopt;
+}
+
+OptionalExpressionStatement Parser::expression_stmt_()
+{
+    auto const type = tokens_.peek().type();
+    if (type == Token::Type::right_brace || type == Token::Type::eof) {
+        return std::nullopt;
+    }
+
+    auto expr = expression_();
+
+    if (!tokens_.match(Token::Type::semicolon)) {
+        return std::unexpected("Missing termination");
+    }
+
+    return ast::ExpressionStatement(std::move(expr));
 }
 
 OptionalReturn Parser::return_stmt_()
@@ -325,14 +351,16 @@ std::unique_ptr<Expression> Parser::primary_()
 std::optional<Operator> Parser::binary_operator_(Token::Type const type)
 {
     switch (type) {
+    case Token::Type::equal:
+        return Operator(BinaryExpression::Operator::assign, 1, 1);
     case Token::Type::plus:
-        return Operator(BinaryExpression::Operator::plus, 1, 2);
+        return Operator(BinaryExpression::Operator::plus, 2, 3);
     case Token::Type::minus:
-        return Operator(BinaryExpression::Operator::minus, 1, 2);
+        return Operator(BinaryExpression::Operator::minus, 2, 3);
     case Token::Type::slash:
-        return Operator(BinaryExpression::Operator::slash, 3, 4);
+        return Operator(BinaryExpression::Operator::slash, 4, 5);
     case Token::Type::asterisk:
-        return Operator(BinaryExpression::Operator::asterisk, 3, 4);
+        return Operator(BinaryExpression::Operator::asterisk, 4, 5);
     default:
         return std::nullopt;
     }

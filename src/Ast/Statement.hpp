@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ExpressionStatement.hpp"
 #include "Return.hpp"
 #include "Variable.hpp"
 
@@ -11,5 +12,5 @@ class If;
 class While;
 }
 
-using Statement = std::variant<ast::Variable, ast::Return, ast::If, ast::While>;
+using Statement = std::variant<ast::Variable, ast::Return, ast::If, ast::While, ast::ExpressionStatement>;
 using StatementList = std::vector<Statement>;

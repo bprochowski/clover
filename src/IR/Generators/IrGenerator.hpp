@@ -22,6 +22,9 @@ ir::BinaryOperation::Kind to_bin_op_kind(BinaryExpression::Operator op)
         return ir::BinaryOperation::Kind::div;
     case BinaryExpression::Operator::asterisk:
         return ir::BinaryOperation::Kind::mul;
+    default: { // other operators are handled in different par
+        std::unreachable();
+    }
     }
 }
 
@@ -30,6 +33,11 @@ public:
     void operator()(ast::Return const& node)
     {
         current_bb_().add_instruction(ir::Return(this->operator()(node.value())));
+    }
+
+    void operator()(ast::ExpressionStatement const& node)
+    {
+        this->operator()(node.expression());
     }
 
     void operator()(FunctionBody const& node)
@@ -128,6 +136,12 @@ public:
 
     ir::Value operator()(BinaryExpression const& node)
     {
+        if (node.op() == BinaryExpression::Operator::assign) {
+            auto rhs = this->operator()(node.rhs());
+            current_bb_().add_instruction(ir::Store { std::get<Identifier>(node.lhs()).name(), rhs });
+            return rhs;
+        }
+
         auto lhs = this->operator()(node.lhs());
         auto rhs = this->operator()(node.rhs());
         this->bump_();

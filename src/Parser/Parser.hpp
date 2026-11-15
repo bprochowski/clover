@@ -23,12 +23,14 @@ using ReturnOrError = std::expected<ast::Return, std::string>;
 using VariableOrError = std::expected<ast::Variable, std::string>;
 using IfOrError = std::expected<ast::If, std::string>;
 using WhileOrError = std::expected<ast::While, std::string>;
+using ExpressionStatementOrError = std::expected<ast::ExpressionStatement, std::string>;
 
 using OptionalFunction = std::optional<FunctionOrError>;
 using OptionalReturn = std::optional<ReturnOrError>;
 using OptionalVariable = std::optional<VariableOrError>;
 using OptionalIf = std::optional<IfOrError>;
 using OptionalWhile = std::optional<WhileOrError>;
+using OptionalExpressionStatement = std::optional<ExpressionStatementOrError>;
 
 using OptionalStatement = std::optional<Statement>;
 
@@ -50,6 +52,7 @@ private:
     OptionalVariable variable_();
     OptionalIf if_();
     OptionalWhile while_();
+    OptionalExpressionStatement expression_stmt_();
     std::unique_ptr<Expression> expression_();
     std::unique_ptr<Expression> expression_with_precedence_(uint16_t min_precedence);
     std::unique_ptr<Expression> primary_();

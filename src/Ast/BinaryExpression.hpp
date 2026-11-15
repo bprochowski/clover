@@ -16,7 +16,8 @@ public:
         plus,
         minus,
         slash,
-        asterisk
+        asterisk,
+        assign
     };
 
     BinaryExpression(Operator op, std::unique_ptr<Expression> lhs, std::unique_ptr<Expression> rhs)

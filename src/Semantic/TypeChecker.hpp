@@ -9,6 +9,7 @@
 #include "Environment.hpp"
 #include "Type.hpp"
 
+#include <format>
 #include <variant>
 
 class TypeChecker {
@@ -19,6 +20,11 @@ public:
         if (type != return_type_) {
             report_error_("Returned value type is not matching the function return type");
         }
+    }
+
+    void operator()(ast::ExpressionStatement const& node)
+    {
+        this->operator()(node.expression());
     }
 
     void operator()(StatementList const& node)
@@ -146,11 +152,32 @@ public:
             }
             return Type::integer;
         }
+        case BinaryExpression::Operator::assign: {
+            if (!std::holds_alternative<Identifier>(node.lhs())) {
+                report_error_(std::format("is not assignable object"));
+            }
+
+            auto const t = env_.lookup(std::get<Identifier>(node.lhs()).name());
+            if (!t.has_value()) {
+                report_error_("undefined object");
+            }
+
+            if (t.value().kind != SymbolCtx::Kind::variable) {
+                report_error_(std::format("is not assignable object"));
+            }
+
+            if (t.value().type == rhs_type) {
+                return Type::unit;
+            }
+
+            report_error_(std::format("Cannot assign type {} to variable of type {}", to_string(rhs_type), to_string(t.value().type)));
         }
+        }
+        std::unreachable();
     }
 
 private:
-    void report_error_(std::string_view const error)
+    [[noreturn]] void report_error_(std::string_view const error)
     {
         std::cout << error << std::endl;
         exit(1);
