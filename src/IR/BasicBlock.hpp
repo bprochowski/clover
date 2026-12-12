@@ -15,14 +15,20 @@ namespace ir {
 using Instruction = std::variant<BinaryOperation, Load, Return, Store, Define, Branch, Jump>;
 class BasicBlock {
 public:
-    BasicBlock(std::string_view const lable)
-        : lable_(lable)
+    BasicBlock(uint16_t const id, std::string_view const lable)
+        : id_(id)
+        , lable_(lable)
     {
     }
 
     std::string get_lable() const
     {
         return lable_;
+    }
+
+    uint16_t get_id() const
+    {
+        return id_;
     }
 
     std::vector<Instruction> get_instructions() const
@@ -44,6 +50,7 @@ public:
     }
 
 private:
+    uint16_t id_;
     std::string lable_;
     std::vector<Instruction> instructions_;
 };

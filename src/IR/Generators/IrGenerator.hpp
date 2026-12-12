@@ -9,6 +9,8 @@
 #include <IR/Function.hpp>
 #include <IR/Store.hpp>
 
+#include <IR/Support/BasicBlockManager.h>
+
 #include <iostream>
 
 ir::BinaryOperation::Kind to_bin_op_kind(BinaryExpression::Operator op)
@@ -67,7 +69,8 @@ public:
         auto branching_end = node.else_block().size() > 0 ? else_lable : end_lable;
         current_bb_().add_instruction(ir::Branch { condition, then_lable, branching_end });
 
-        init_bb_(then_lable);
+        auto id = basic_block_manager_.create(then_lable);
+        current_bb_id_ = id;
         this->operator()(node.then_block());
 
         if (!current_bb_().is_terminated()) {
@@ -75,14 +78,16 @@ public:
         }
 
         if (node.else_block().size() > 0) {
-            init_bb_(else_lable);
+            auto id = basic_block_manager_.create(else_lable);
+            current_bb_id_ = id;
             this->operator()(node.else_block());
             if (!current_bb_().is_terminated()) {
                 current_bb_().add_instruction(ir::Jump(end_lable));
             }
         }
 
-        init_bb_(end_lable);
+        id = basic_block_manager_.create(end_lable);
+        current_bb_id_ = id;
     }
 
     void operator()(ast::While const& node)
@@ -95,25 +100,29 @@ public:
 
         current_bb_().add_instruction(ir::Jump { cond_lable });
 
-        init_bb_(cond_lable);
+        auto id = basic_block_manager_.create(cond_lable);
+        current_bb_id_ = id;
         auto condition = this->operator()(node.condition());
         current_bb_().add_instruction(ir::Branch { condition, body_lable, end_lable });
 
-        init_bb_(body_lable);
+        id = basic_block_manager_.create(body_lable);
+        current_bb_id_ = id;
         this->operator()(node.body());
 
         if (!current_bb_().is_terminated()) {
             current_bb_().add_instruction(ir::Jump(cond_lable));
         }
 
-        init_bb_(end_lable);
+        id = basic_block_manager_.create(end_lable);
+        current_bb_id_ = id;
     }
 
     ir::Function operator()(ast::Function const& node)
     {
-        init_bb_("fn_entry");
+        auto id = basic_block_manager_.create("fn_entry");
+        current_bb_id_ = id;
         this->operator()(node.body());
-        return ir::Function(node.name(), basic_block_);
+        return ir::Function(node.name(), basic_block_manager_.get_blocks());
     }
 
     ir::Value operator()(Expression const& node)
@@ -155,12 +164,8 @@ private:
     int if_lable_id_ = -1;
     int while_lable_id_ = -1;
     void bump_() { ++virtual_var_id_; }
-    std::vector<ir::BasicBlock> basic_block_;
-    int bb_index_ { -1 };
-    void init_bb_(std::string_view const lable)
-    {
-        ++bb_index_;
-        basic_block_.emplace_back(lable);
-    }
-    ir::BasicBlock& current_bb_() { return basic_block_[bb_index_]; }
+    uint16_t current_bb_id_ { 0 };
+    ir::BasicBlock& current_bb_() { return basic_block_manager_.get(current_bb_id_); }
+
+    BasicBlockManager basic_block_manager_;
 };
