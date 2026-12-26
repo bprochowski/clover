@@ -16,7 +16,7 @@ public:
         return name_;
     }
 
-    std::vector<BasicBlock> body() const
+    std::vector<BasicBlock> const& body() const
     {
         return body_;
     }

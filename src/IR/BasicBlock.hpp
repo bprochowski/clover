@@ -31,7 +31,7 @@ public:
         return id_;
     }
 
-    std::vector<Instruction> get_instructions() const
+    std::vector<Instruction> const& get_instructions() const
     {
         return instructions_;
     };

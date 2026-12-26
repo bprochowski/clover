@@ -9,6 +9,7 @@
 #include "Lexer/Lexer.hpp"
 #include "Parser/Parser.hpp"
 
+#include "IR/Analysis/Cfg.hpp"
 #include "IR/Generators/IrGenerator.hpp"
 #include "Semantic/TypeChecker.hpp"
 
@@ -41,6 +42,10 @@ int main(int argc, char** argv)
     TypeChecker { }(fn_node);
     auto gen_ir = IrGenerator { }(fn_node);
     IrPrinter { }(gen_ir);
+    std::cout << std::endl
+              << std::endl;
+    ir::analysis::Cfg cfg(gen_ir);
+    cfg.print();
 
     return 0;
 }

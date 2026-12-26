@@ -83,7 +83,7 @@ public:
         this->operator()(node.then_block());
 
         if (!current_bb_().is_terminated()) {
-            current_bb_().add_instruction(ir::Jump(end_lable));
+            current_bb_().add_instruction(ir::Jump(end_bb.get_id(), end_lable));
         }
 
         if (node.else_block().size() > 0) {
@@ -91,7 +91,7 @@ public:
 
             this->operator()(node.else_block());
             if (!current_bb_().is_terminated()) {
-                current_bb_().add_instruction(ir::Jump(end_lable));
+                current_bb_().add_instruction(ir::Jump(end_bb.get_id(), end_lable));
             }
         }
 
@@ -105,10 +105,11 @@ public:
         auto cond_lable = std::format("while.cond.{}", lable_id);
         auto body_lable = std::format("while.body.{}", lable_id);
         auto end_lable = std::format("while.end.{}", lable_id);
-
-        current_bb_().add_instruction(ir::Jump { cond_lable });
-
         auto cond_bb = basic_block_factory_.create(cond_lable);
+        auto cond_bb_id = cond_bb.get_id();
+
+        current_bb_().add_instruction(ir::Jump { cond_bb_id, cond_lable });
+
         auto body_bb = basic_block_factory_.create(body_lable);
         auto end_bb = basic_block_factory_.create(end_lable);
 
@@ -124,7 +125,7 @@ public:
         this->operator()(node.body());
 
         if (!current_bb_().is_terminated()) {
-            current_bb_().add_instruction(ir::Jump(cond_lable));
+            current_bb_().add_instruction(ir::Jump(cond_bb_id, cond_lable));
         }
 
         set_current_bb_(std::move(end_bb));

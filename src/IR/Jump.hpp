@@ -6,8 +6,9 @@
 namespace ir {
 class Jump {
 public:
-    Jump(std::string_view const lable)
-        : lable_(lable)
+    Jump(uint16_t const id, std::string_view const lable)
+        : id_(id)
+        , lable_(lable)
     {
     }
 
@@ -16,7 +17,13 @@ public:
         return lable_;
     }
 
+    uint16_t id() const
+    {
+        return id_;
+    }
+
 private:
+    uint16_t id_;
     std::string lable_;
 };
 }
