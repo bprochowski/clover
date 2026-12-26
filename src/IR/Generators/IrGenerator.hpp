@@ -48,7 +48,7 @@ public:
             if (current_bb_().is_terminated()) {
                 ++unreachable_id_;
                 auto unreach_bb = basic_block_factory_.create(std::format("unreachable.{}", unreachable_id_));
-                basic_blocks_.push_back(unreach_bb);
+                set_current_bb_(std::move(unreach_bb));
             }
             std::visit(*this, stmt);
         }
@@ -78,7 +78,7 @@ public:
         auto branching_end = node.else_block().size() > 0 ? else_lable : end_lable;
         current_bb_().add_instruction(ir::Branch { condition, then_lable, branching_end });
 
-        basic_blocks_.push_back(then_bb);
+        set_current_bb_(std::move(then_bb));
         this->operator()(node.then_block());
 
         if (!current_bb_().is_terminated()) {
@@ -86,7 +86,7 @@ public:
         }
 
         if (node.else_block().size() > 0) {
-            basic_blocks_.push_back(else_bb);
+            set_current_bb_(std::move(else_bb));
 
             this->operator()(node.else_block());
             if (!current_bb_().is_terminated()) {
@@ -94,7 +94,7 @@ public:
             }
         }
 
-        basic_blocks_.push_back(end_bb);
+        set_current_bb_(std::move(end_bb));
     }
 
     void operator()(ast::While const& node)
@@ -111,12 +111,12 @@ public:
         auto body_bb = basic_block_factory_.create(body_lable);
         auto end_bb = basic_block_factory_.create(end_lable);
 
-        basic_blocks_.push_back(cond_bb);
+        set_current_bb_(std::move(cond_bb));
 
         auto condition = this->operator()(node.condition());
         current_bb_().add_instruction(ir::Branch { condition, body_lable, end_lable });
 
-        basic_blocks_.push_back(body_bb);
+        set_current_bb_(std::move(body_bb));
 
         this->operator()(node.body());
 
@@ -124,13 +124,14 @@ public:
             current_bb_().add_instruction(ir::Jump(cond_lable));
         }
 
-        basic_blocks_.push_back(end_bb);
+        set_current_bb_(std::move(end_bb));
     }
 
     ir::Function operator()(ast::Function const& node)
     {
         auto fn_entry_bb = basic_block_factory_.create("fn_entry");
-        basic_blocks_.push_back(fn_entry_bb);
+        set_current_bb_(std::move(fn_entry_bb));
+
         this->operator()(node.body());
         if (!current_bb_().is_terminated()) {
             current_bb_().add_instruction(ir::Return(std::nullopt));
@@ -174,12 +175,19 @@ public:
     }
 
 private:
+    void set_current_bb_(ir::BasicBlock&& bb)
+    {
+        basic_blocks_.push_back(std::move(bb));
+        current_bb_id_ = basic_blocks_.size() - 1;
+    }
+
+    int current_bb_id_ = -1;
     int virtual_var_id_ = -1;
     int if_lable_id_ = -1;
     int while_lable_id_ = -1;
     int unreachable_id_ = -1;
     void bump_() { ++virtual_var_id_; }
-    ir::BasicBlock& current_bb_() { return basic_blocks_.back(); }
+    ir::BasicBlock& current_bb_() { return basic_blocks_[current_bb_id_]; }
 
     BasicBlockFactory basic_block_factory_;
     std::vector<ir::BasicBlock> basic_blocks_;
