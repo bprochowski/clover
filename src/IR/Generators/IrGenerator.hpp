@@ -75,8 +75,9 @@ public:
         auto else_bb = basic_block_factory_.create(else_lable);
         auto end_bb = basic_block_factory_.create(end_lable);
 
-        auto branching_end = node.else_block().size() > 0 ? else_lable : end_lable;
-        current_bb_().add_instruction(ir::Branch { condition, then_lable, branching_end });
+        auto branching_end_id = node.else_block().size() > 0 ? else_bb.get_id() : end_bb.get_id();
+        auto branching_end_lable = node.else_block().size() > 0 ? else_lable : end_lable;
+        current_bb_().add_instruction(ir::Branch { condition, then_bb.get_id(), then_lable, branching_end_id, branching_end_lable });
 
         set_current_bb_(std::move(then_bb));
         this->operator()(node.then_block());
@@ -114,7 +115,9 @@ public:
         set_current_bb_(std::move(cond_bb));
 
         auto condition = this->operator()(node.condition());
-        current_bb_().add_instruction(ir::Branch { condition, body_lable, end_lable });
+        current_bb_().add_instruction(ir::Branch { condition,
+            body_bb.get_id(), body_lable,
+            end_bb.get_id(), end_lable });
 
         set_current_bb_(std::move(body_bb));
 
