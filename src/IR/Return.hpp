@@ -1,21 +1,27 @@
 #pragma once
 
 #include "Value.hpp"
+#include <optional>
 
 namespace ir {
 class Return {
 public:
-    Return(Value const& value)
+    Return(std::optional<Value> const& value)
         : value_(value)
     {
     }
 
-    Value value() const
+    bool has_value() const
+    {
+        return value_.has_value();
+    }
+
+    std::optional<Value> value() const
     {
         return value_;
     }
 
 private:
-    Value value_;
+    std::optional<Value> value_;
 };
 }

@@ -9,7 +9,7 @@
 #include <IR/Function.hpp>
 #include <IR/Store.hpp>
 
-#include <IR/Support/BasicBlockManager.h>
+#include <IR/Support/BasicBlockFactory.h>
 
 #include <iostream>
 
@@ -45,6 +45,11 @@ public:
     void operator()(FunctionBody const& node)
     {
         for (auto const& stmt : node) {
+            if (current_bb_().is_terminated()) {
+                ++unreachable_id_;
+                auto unreach_bb = basic_block_factory_.create(std::format("unreachable.{}", unreachable_id_));
+                basic_blocks_.push_back(unreach_bb);
+            }
             std::visit(*this, stmt);
         }
     }
@@ -66,11 +71,14 @@ public:
         auto else_lable = std::format("if.else.{}", lable_id);
         auto end_lable = std::format("if.end.{}", lable_id);
 
+        auto then_bb = basic_block_factory_.create(then_lable);
+        auto else_bb = basic_block_factory_.create(else_lable);
+        auto end_bb = basic_block_factory_.create(end_lable);
+
         auto branching_end = node.else_block().size() > 0 ? else_lable : end_lable;
         current_bb_().add_instruction(ir::Branch { condition, then_lable, branching_end });
 
-        auto id = basic_block_manager_.create(then_lable);
-        current_bb_id_ = id;
+        basic_blocks_.push_back(then_bb);
         this->operator()(node.then_block());
 
         if (!current_bb_().is_terminated()) {
@@ -78,16 +86,15 @@ public:
         }
 
         if (node.else_block().size() > 0) {
-            auto id = basic_block_manager_.create(else_lable);
-            current_bb_id_ = id;
+            basic_blocks_.push_back(else_bb);
+
             this->operator()(node.else_block());
             if (!current_bb_().is_terminated()) {
                 current_bb_().add_instruction(ir::Jump(end_lable));
             }
         }
 
-        id = basic_block_manager_.create(end_lable);
-        current_bb_id_ = id;
+        basic_blocks_.push_back(end_bb);
     }
 
     void operator()(ast::While const& node)
@@ -100,29 +107,36 @@ public:
 
         current_bb_().add_instruction(ir::Jump { cond_lable });
 
-        auto id = basic_block_manager_.create(cond_lable);
-        current_bb_id_ = id;
+        auto cond_bb = basic_block_factory_.create(cond_lable);
+        auto body_bb = basic_block_factory_.create(body_lable);
+        auto end_bb = basic_block_factory_.create(end_lable);
+
+        basic_blocks_.push_back(cond_bb);
+
         auto condition = this->operator()(node.condition());
         current_bb_().add_instruction(ir::Branch { condition, body_lable, end_lable });
 
-        id = basic_block_manager_.create(body_lable);
-        current_bb_id_ = id;
+        basic_blocks_.push_back(body_bb);
+
         this->operator()(node.body());
 
         if (!current_bb_().is_terminated()) {
             current_bb_().add_instruction(ir::Jump(cond_lable));
         }
 
-        id = basic_block_manager_.create(end_lable);
-        current_bb_id_ = id;
+        basic_blocks_.push_back(end_bb);
     }
 
     ir::Function operator()(ast::Function const& node)
     {
-        auto id = basic_block_manager_.create("fn_entry");
-        current_bb_id_ = id;
+        auto fn_entry_bb = basic_block_factory_.create("fn_entry");
+        basic_blocks_.push_back(fn_entry_bb);
         this->operator()(node.body());
-        return ir::Function(node.name(), basic_block_manager_.get_blocks());
+        if (!current_bb_().is_terminated()) {
+            current_bb_().add_instruction(ir::Return(std::nullopt));
+        }
+
+        return ir::Function(node.name(), basic_blocks_);
     }
 
     ir::Value operator()(Expression const& node)
@@ -163,9 +177,10 @@ private:
     int virtual_var_id_ = -1;
     int if_lable_id_ = -1;
     int while_lable_id_ = -1;
+    int unreachable_id_ = -1;
     void bump_() { ++virtual_var_id_; }
-    uint16_t current_bb_id_ { 0 };
-    ir::BasicBlock& current_bb_() { return basic_block_manager_.get(current_bb_id_); }
+    ir::BasicBlock& current_bb_() { return basic_blocks_.back(); }
 
-    BasicBlockManager basic_block_manager_;
+    BasicBlockFactory basic_block_factory_;
+    std::vector<ir::BasicBlock> basic_blocks_;
 };

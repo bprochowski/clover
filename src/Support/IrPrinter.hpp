@@ -61,7 +61,11 @@ struct IrPrinter {
 
     void operator()(ir::Return const& inst) const
     {
-        std::cout << "  ret " << std::visit(*this, inst.value()) << std::endl;
+        if (inst.has_value()) {
+            std::cout << "  ret " << std::visit(*this, inst.value().value()) << std::endl;
+        } else {
+            std::cout << "  ret" << std::endl;
+        }
     }
 
     void operator()(ir::Function const& fn) const
