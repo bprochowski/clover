@@ -46,6 +46,7 @@ int main(int argc, char** argv)
               << std::endl;
     ir::analysis::Cfg cfg(gen_ir);
     cfg.print();
+    std::cout << std::format("{}", cfg.rpo()) << std::endl;
 
     return 0;
 }
