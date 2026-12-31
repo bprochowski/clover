@@ -4,48 +4,13 @@
 
 #include <format>
 #include <iostream>
-#include <ranges>
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 namespace ir::analysis {
 struct BasicBlockCtx {
     uint16_t id;
     std::string lable;
-};
-
-class Rpo {
-public:
-    Rpo(std::vector<std::vector<uint16_t>> const& sucessors)
-        : sucessors_(sucessors)
-    {
-    }
-
-    std::vector<uint16_t> calculate()
-    {
-        calculate_(0);
-        return result_ | std::ranges::views::reverse | std::ranges::to<std::vector>();
-    }
-
-private:
-    void calculate_(uint16_t bb_index)
-    {
-        visited_.insert(bb_index);
-        for (auto const bb_idx : sucessors_[bb_index]) {
-            if (visited_.contains(bb_idx)) {
-                continue;
-            }
-
-            calculate_(bb_idx);
-        }
-
-        result_.push_back(bb_index);
-    }
-
-    std::vector<std::vector<uint16_t>> sucessors_;
-    std::unordered_set<uint16_t> visited_;
-    std::vector<uint16_t> result_;
 };
 
 class Cfg {
@@ -60,18 +25,23 @@ public:
 
     void print()
     {
-        for (uint16_t i = 0; i < bb_ref_.size(); ++i) {
+        for (uint16_t i = 0; i < successors_.size(); ++i) {
             std::string succ = std::format("{}", successors_[i]);
             std::string pred = std::format("{}", predecessors_[i]);
-            std::string res = std::format("{} | {} | {} | {} | {}",
-                bb_ref_[i], i, bb_lable_[i], succ, pred);
+            std::string res = std::format("{} | {} | {} | {}",
+                i, bb_lable_[i], succ, pred);
             std::cout << res << std::endl;
         }
     }
 
-    std::vector<uint16_t> rpo()
+    std::vector<std::vector<uint16_t>> const& successors() const
     {
-        return Rpo { successors_ }.calculate();
+        return successors_;
+    }
+
+    std::vector<std::vector<uint16_t>> const& predecessors() const
+    {
+        return predecessors_;
     }
 
 private:

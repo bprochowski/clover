@@ -10,6 +10,9 @@
 #include "Parser/Parser.hpp"
 
 #include "IR/Analysis/Cfg.hpp"
+#include "IR/Analysis/Dominators.hpp"
+#include "IR/Analysis/Rpo.hpp"
+
 #include "IR/Generators/IrGenerator.hpp"
 #include "Semantic/TypeChecker.hpp"
 
@@ -45,8 +48,11 @@ int main(int argc, char** argv)
     std::cout << std::endl
               << std::endl;
     ir::analysis::Cfg cfg(gen_ir);
+    ir::analysis::Rpo rpo(cfg.successors());
+    ir::analysis::Dominators dominators(rpo, cfg.predecessors());
     cfg.print();
-    std::cout << std::format("{}", cfg.rpo()) << std::endl;
+    std::cout << std::format("RPO: {}\n", rpo.get());
+    std::cout << std::format("IDOM: {}\n", dominators.get());
 
     return 0;
 }
